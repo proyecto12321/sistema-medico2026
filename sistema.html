@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Consultorio Dr. Mendoza — Sistema Clínico</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="sistema.css">
+</head>
+<body>
+
+<!-- TOAST -->
+<div class="toast" id="toast"><i class="fas fa-check-circle"></i><span id="toast-msg"></span></div>
+<div id="overlay" onclick="closeSidebar()"></div>
+
+<!-- ═══════════════════════════════════════════════
+     LOGIN SCREEN
+═══════════════════════════════════════════════ -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="icon"><i class="fas fa-stethoscope"></i></div>
+      <h1>Consultorio Médico</h1>
+      <p>Sistema de Gestión Clínica v4</p>
+    </div>
+    <div class="login-doc">
+      <strong id="login-doc-name">Dr. Carlos Andrés Mendoza Rojas</strong>
+      <p id="login-doc-info">Médico General · CMP 097966</p>
+    </div>
+    <div class="lf">
+      <label>Usuario</label>
+      <input type="text" id="login-user" placeholder="Usuario" value="mendoza">
+    </div>
+    <div class="lf">
+      <label>Contraseña</label>
+      <input type="password" id="login-pass" placeholder="Contraseña" value="1234"
+             onkeydown="if(event.key==='Enter') doLogin()">
+    </div>
+    <button class="login-btn" onclick="doLogin()">
+      <i class="fas fa-sign-in-alt"></i> Ingresar al sistema
+    </button>
+    <div class="login-err" id="login-err">
+      <i class="fas fa-exclamation-circle"></i> Usuario o contraseña incorrectos
+    </div>
+    <p class="login-hint">Demo: <strong>mendoza</strong> / <strong>1234</strong></p>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     APP
+═══════════════════════════════════════════════ -->
+<div id="app" style="display:none">
+
+  <!-- ── SIDEBAR ── -->
+  <div id="sidebar">
+    <div class="sb-logo">
+      <div class="sb-logo-icon"><i class="fas fa-stethoscope"></i></div>
+      <div class="sb-logo-text">
+        <h1 id="sb-clinic-name">Dr. Mendoza</h1>
+        <p>Sistema Clínico v4</p>
+      </div>
+    </div>
+
+    <nav class="sb-nav">
+      <div class="sb-section">Principal</div>
+      <div class="sb-item active" onclick="gotoPage('dashboard')">
+        <i class="fas fa-th-large"></i><span>Dashboard</span>
+      </div>
+      <div class="sb-item" onclick="gotoPage('atender')">
+        <i class="fas fa-user-md"></i><span>Atender Paciente</span>
+      </div>
+      <div class="sb-item" onclick="gotoPage('pacientes')">
+        <i class="fas fa-users"></i><span>Pacientes</span>
+      </div>
+      <div class="sb-item" onclick="gotoPage('citas')">
+        <i class="fas fa-calendar-alt"></i><span>Agenda y Citas</span>
+      </div>
+
+      <div class="sb-section">Clínica</div>
+      <div class="sb-item" onclick="gotoPage('historial')">
+        <i class="fas fa-file-medical"></i><span>Historiales</span>
+      </div>
+      <div class="sb-item" onclick="gotoPage('recetas')">
+        <i class="fas fa-prescription-bottle-alt"></i><span>Recetas</span>
+      </div>
+      <div class="sb-item" onclick="gotoPage('boletas')">
+        <i class="fas fa-receipt"></i><span>Boletas</span>
+      </div>
+      <div class="sb-item" onclick="gotoPage('finanzas')">
+        <i class="fas fa-coins"></i><span>Caja y Finanzas</span>
+      </div>
+
+      <div class="sb-section">Sistema</div>
+      <div class="sb-item" onclick="gotoPage('reportes')">
+        <i class="fas fa-chart-bar"></i><span>Reportes</span>
+      </div>
+      <div class="sb-item" onclick="gotoPage('papelera')">
+        <i class="fas fa-trash-alt"></i><span>Papelera</span>
+        <span class="sb-badge" id="trash-count">0</span>
+      </div>
+      <div class="sb-item" onclick="gotoPage('configuracion')">
+        <i class="fas fa-cog"></i><span>Configuración</span>
+      </div>
+    </nav>
+
+    <div class="sync-status" id="sync-status-sb">
+      <div class="sync-dot" id="sync-dot"></div>
+      <span id="sync-label">Local</span>
+    </div>
+
+    <div class="sb-footer">
+      <div class="doc-card">
+        <div class="avatar" id="sb-avatar">CM</div>
+        <div class="doc-info">
+          <div class="doc-name" id="sb-name">Dr. Carlos Mendoza</div>
+          <div class="doc-role" id="sb-spec">Médico General</div>
+        </div>
+        <button class="logout-btn" onclick="doLogout()" title="Cerrar sesión">
+          <i class="fas fa-sign-out-alt"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── MAIN ── -->
+  <div id="main">
+
+    <!-- HEADER -->
+    <div id="header">
+      <button class="btn-menu" onclick="openSidebar()"><i class="fas fa-bars"></i></button>
+      <div class="h-title" id="header-title">Dashboard</div>
+      <div class="h-search">
+        <i class="fas fa-search"></i>
+        <input type="text" placeholder="Buscar paciente..." id="global-search"
+               oninput="globalSearch(this.value)">
+      </div>
+      <button class="cloud-btn" id="cloud-btn" onclick="syncNow()" title="Sincronizar">
+        <i class="fas fa-cloud"></i><span id="cloud-btn-label">Local</span>
+      </button>
+      <div class="h-clock"><i class="fas fa-calendar"></i><span id="clock-date">--</span></div>
+      <div class="h-clock" style="font-family:'JetBrains Mono',monospace">
+        <i class="fas fa-clock"></i><span id="clock">00:00:00</span>
+      </div>
+    </div>
+
+    <!-- CONTENT -->
+    <div id="content">
+
+      <!-- ════ DASHBOARD ════ -->
+      <div class="page active" id="page-dashboard">
+        <div class="ph">
+          <div><h2>Dashboard</h2><p id="dash-date">Hoy —</p></div>
+          <div class="ph-actions">
+            <span class="autosave-badge" id="autosave-badge">
+              <i class="fas fa-circle" style="font-size:7px"></i> Guardado
+            </span>
+            <button class="btn btn-outline btn-sm" onclick="updateDashboard()">
+              <i class="fas fa-sync-alt"></i> Actualizar
+            </button>
+            <button class="btn btn-danger btn-sm" onclick="limpiarDia()">
+              <i class="fas fa-broom"></i> Limpiar día
+            </button>
+          </div>
+        </div>
+        <div class="stats-grid">
+          <div class="stat"><div class="stat-ico blue"><i class="fas fa-users"></i></div><div class="stat-info"><div class="num" id="st-total">0</div><div class="lbl">Pacientes registrados</div></div></div>
+          <div class="stat"><div class="stat-ico green"><i class="fas fa-stethoscope"></i></div><div class="stat-info"><div class="num" id="st-hoy">0</div><div class="lbl">Consultas hoy</div></div></div>
+          <div class="stat"><div class="stat-ico amber"><i class="fas fa-calendar-check"></i></div><div class="stat-info"><div class="num" id="st-citas">0</div><div class="lbl">Citas hoy</div></div></div>
+          <div class="stat"><div class="stat-ico purple"><i class="fas fa-coins"></i></div><div class="stat-info"><div class="num" id="st-ingreso">S/ 0</div><div class="lbl">Ingresos hoy</div></div></div>
+          <div class="stat"><div class="stat-ico teal"><i class="fas fa-receipt"></i></div><div class="stat-info"><div class="num" id="st-boletas">0</div><div class="lbl">Boletas hoy</div></div></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 320px;gap:18px">
+          <div class="card">
+            <div class="card-hd"><div class="card-title"><i class="fas fa-history"></i>Actividad reciente</div></div>
+            <div class="card-body" id="activity-list"></div>
+          </div>
+          <div>
+            <div class="card" style="margin-bottom:14px">
+              <div class="card-hd"><div class="card-title"><i class="fas fa-chart-bar"></i>Diagnósticos frecuentes</div></div>
+              <div class="card-body"><div class="bar-chart" id="diag-chart"><p style="font-size:12px;color:var(--slate-400)">Sin datos</p></div></div>
+            </div>
+            <div class="card">
+              <div class="card-hd"><div class="card-title"><i class="fas fa-circle"></i>Gravedad de casos</div></div>
+              <div class="card-body" id="sev-chart"><p style="font-size:12px;color:var(--slate-400)">Sin datos</p></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════ ATENDER PACIENTE ════ -->
+      <div class="page" id="page-atender">
+        <div class="ph"><div><h2>Atender Paciente</h2><p>Consulta presencial o virtual</p></div></div>
+
+        <!-- Hero selección tipo -->
+        <div class="atender-hero">
+          <div style="font-size:48px;flex-shrink:0">🩺</div>
+          <div style="flex:1">
+            <h2>¿Cómo deseas atender?</h2>
+            <p>Selecciona el tipo de consulta para este paciente</p>
+            <div class="atender-actions">
+              <button class="btn-atender" onclick="iniciarAtencion('sincita')">
+                <i class="fas fa-bolt"></i> Sin cita — Urgente
+              </button>
+              <button class="btn-atender" onclick="iniciarAtencion('concita')">
+                <i class="fas fa-calendar-check"></i> Con cita previa
+              </button>
+              <button class="btn-atender virtual" onclick="iniciarAtencion('virtual')">
+                <i class="fas fa-video"></i> Consulta Virtual
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel buscar/registrar paciente -->
+        <div id="atender-panel" style="display:none">
+          <div class="card" style="margin-bottom:16px">
+            <div class="card-hd">
+              <div class="card-title"><i class="fas fa-user-plus"></i><span id="atender-tipo-lbl">Buscar o registrar paciente</span></div>
+            </div>
+            <div class="card-body">
+              <div class="s-bar">
+                <i class="fas fa-search"></i>
+                <input type="text" placeholder="Buscar por nombre o DNI..."
+                       id="atender-search" oninput="buscarParaAtender(this.value)">
+              </div>
+              <div id="atender-results"></div>
+              <button class="btn btn-outline btn-sm" style="margin-top:12px" onclick="mostrarFormRapido()">
+                <i class="fas fa-user-plus"></i> Registrar nuevo paciente rápido
+              </button>
+              <div id="form-rapido" style="display:none;margin-top:16px">
+                <div class="sec-title"><i class="fas fa-user"></i>Registro rápido</div>
+                <div class="fgrid">
+                  <div class="fg"><label>Nombres *</label><input type="text" id="rp-nom" placeholder="Nombres"></div>
+                  <div class="fg"><label>Apellidos *</label><input type="text" id="rp-ape" placeholder="Apellidos"></div>
+                  <div class="fg"><label>DNI</label><input type="text" id="rp-dni" placeholder="DNI" maxlength="8"></div>
+                  <div class="fg"><label>Edad (años)</label><input type="number" id="rp-edad" placeholder="35" min="0" max="120"></div>
+                  <div class="fg"><label>Sexo</label>
+                    <select id="rp-sex">
+                      <option value="">-</option>
+                      <option value="M">Masculino</option>
+                      <option value="F">Femenino</option>
+                    </select>
+                  </div>
+                  <div class="fg"><label>Teléfono</label><input type="text" id="rp-tel" placeholder="999 999 999"></div>
+                </div>
+                <button class="btn btn-primary btn-sm" style="margin-top:12px" onclick="registrarRapido()">
+                  <i class="fas fa-save"></i> Registrar y atender
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Panel consulta -->
+          <div id="consulta-panel" style="display:none">
+
+            <!-- Info paciente seleccionado -->
+            <div style="background:linear-gradient(135deg,#0a1628,#1e3a8a);border-radius:var(--r-lg);padding:16px 20px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;color:#fff">
+              <div>
+                <div style="font-size:10px;opacity:.65;text-transform:uppercase;letter-spacing:.1em;font-weight:700">Paciente en atención</div>
+                <div style="font-size:17px;font-weight:800;margin-top:3px;letter-spacing:-.02em" id="pac-sel-lbl">—</div>
+                <div id="tipo-consulta-badge" style="margin-top:6px"></div>
+              </div>
+              <div style="text-align:right">
+                <div style="font-size:11px;opacity:.65" id="consulta-fecha-lbl">—</div>
+                <div style="font-size:22px;font-weight:800;font-family:'JetBrains Mono',monospace" id="consulta-hora-lbl">00:00</div>
+              </div>
+            </div>
+
+            <!-- Link virtual (se muestra si es consulta virtual) -->
+            <div id="virtual-meet-panel" style="display:none" class="meet-card" style="margin-bottom:16px">
+              <h4><i class="fas fa-video"></i> Enlace de videollamada Google Meet</h4>
+              <div class="meet-link-box">
+                <i class="fas fa-link" style="color:var(--purple)"></i>
+                <span id="meet-link-url">—</span>
+                <button class="meet-link-copy" onclick="copiarMeetLink()">
+                  <i class="fas fa-copy"></i> Copiar
+                </button>
+                <a id="meet-link-open" href="#" target="_blank"
+                   style="padding:5px 10px;border-radius:7px;font-size:11px;font-weight:700;background:var(--green);color:#fff;text-decoration:none;flex-shrink:0">
+                  <i class="fas fa-external-link-alt"></i> Abrir
+                </a>
+              </div>
+              <div style="font-size:11px;color:var(--purple);margin-top:8px;opacity:.8">
+                <i class="fas fa-info-circle"></i>
+                Comparte este enlace con el paciente para iniciar la videollamada
+              </div>
+            </div>
+
+            <!-- SIGNOS VITALES -->
+            <div class="card" style="margin-bottom:16px">
+              <div class="card-hd">
+                <div class="card-title"><i class="fas fa-heartbeat"></i>Signos Vitales</div>
+                <span style="font-size:11px;color:var(--slate-400)">IMC se calcula automáticamente</span>
+              </div>
+              <div class="card-body">
+                <div class="vitals-grid">
+                  <div class="vital-box"><label>Presión Arterial</label><input type="text" id="v-pa" placeholder="120/80"><div class="unit">mmHg</div></div>
+                  <div class="vital-box"><label>Frec. Cardíaca</label><input type="number" id="v-fc" placeholder="72"><div class="unit">lpm</div></div>
+                  <div class="vital-box"><label>Saturación O₂</label><input type="number" id="v-sat" placeholder="98"><div class="unit">%</div></div>
+                  <div class="vital-box"><label>Frec. Respiratoria</label><input type="number" id="v-fr" placeholder="16"><div class="unit">rpm</div></div>
+                  <div class="vital-box"><label>Temperatura</label><input type="number" id="v-temp" step="0.1" placeholder="36.5"><div class="unit">°C</div></div>
+                  <div class="vital-box"><label>Peso</label><input type="number" id="v-peso" step="0.1" placeholder="70" oninput="calcIMC()"><div class="unit">kg</div></div>
+                  <div class="vital-box"><label>Talla</label><input type="number" id="v-talla" step="0.01" placeholder="1.70" oninput="calcIMC()"><div class="unit">m</div></div>
+                  <div class="vital-box"><label>IMC</label><input type="text" id="v-imc" placeholder="Auto" readonly style="color:var(--green)"><div class="unit" id="v-imc-cat" style="color:var(--green);font-weight:700">kg/m²</div></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- CONSULTA CLÍNICA -->
+            <div class="card" style="margin-bottom:16px">
+              <div class="card-hd"><div class="card-title"><i class="fas fa-stethoscope"></i>Consulta Clínica</div></div>
+              <div class="card-body">
+                <div class="fg" style="margin-bottom:14px">
+                  <label>Motivo de consulta *</label>
+                  <input type="text" id="c-motivo" placeholder="¿Por qué viene el paciente hoy?">
+                </div>
+
+                <div style="margin-bottom:14px">
+                  <div class="sec-title"><i class="fas fa-clock-rotate-left"></i>Relato cronológico</div>
+                  <div class="fg">
+                    <textarea id="c-relato"
+                      placeholder="Evolución temporal de los síntomas. Ej: Hace 3 días inició con fiebre de 38.5°C, al día siguiente tos seca..."
+                      style="min-height:90px"></textarea>
+                  </div>
+                </div>
+
+                <div style="margin-bottom:14px">
+                  <div class="sec-title"><i class="fas fa-list-ul"></i>Síntomas y signos actuales</div>
+                  <div class="fg">
+                    <textarea id="c-sint"
+                      placeholder="Liste los síntomas: fiebre, dolor, náuseas..."
+                      style="min-height:70px"></textarea>
+                  </div>
+                </div>
+
+                <div class="fg" style="margin-bottom:14px">
+                  <label>Diagnóstico *</label>
+                  <input type="text" id="c-diag" placeholder="Ej: Gastritis aguda, CIE-10: K29.1">
+                </div>
+
+                <div class="fg" style="margin-bottom:14px">
+                  <label>Tratamiento indicado</label>
+                  <textarea id="c-trat" placeholder="Medicamentos, procedimientos, indicaciones..." style="min-height:70px"></textarea>
+                </div>
+
+                <div class="fg" style="margin-bottom:14px">
+                  <label>Observaciones y notas clínicas</label>
+                  <textarea id="c-obs" placeholder="Notas adicionales, advertencias, próximo control..." style="min-height:70px"></textarea>
+                </div>
+
+                <div class="fgrid" style="margin-bottom:18px">
+                  <div class="fg"><label>Evolución</label><input type="text" id="c-evol" placeholder="Ej: Mejoría progresiva"></div>
+                  <div class="fg"><label>Próxima cita</label><input type="text" id="c-prox" placeholder="En 7 días, control mensual..."></div>
+                </div>
+
+                <div class="sec-title"><i class="fas fa-exclamation-circle"></i>Nivel de gravedad</div>
+                <div class="sev-grid">
+                  <div class="sev-opt" onclick="selSev(this,'leve')"><span class="sev-dot">🟢</span>Leve</div>
+                  <div class="sev-opt" onclick="selSev(this,'moderado')"><span class="sev-dot">🟡</span>Moderado</div>
+                  <div class="sev-opt" onclick="selSev(this,'grave')"><span class="sev-dot">🟠</span>Grave</div>
+                  <div class="sev-opt" onclick="selSev(this,'critico')"><span class="sev-dot">🔴</span>Crítico</div>
+                </div>
+                <input type="hidden" id="c-sev" value="leve">
+              </div>
+            </div>
+
+            <!-- RECETA MEJORADA -->
+            <div class="card" style="margin-bottom:16px">
+              <div class="card-hd">
+                <div class="card-title"><i class="fas fa-prescription-bottle-alt"></i>Receta Médica</div>
+                <button class="btn btn-outline btn-xs" onclick="agregarMed()">
+                  <i class="fas fa-plus"></i> Agregar medicamento
+                </button>
+              </div>
+              <div class="card-body" id="meds-list">
+                <p style="font-size:12px;color:var(--slate-400)">
+                  Ningún medicamento. Usa el botón "+" para agregar.
+                </p>
+              </div>
+            </div>
+
+            <!-- COBRO -->
+            <div class="card" style="margin-bottom:16px">
+              <div class="card-hd"><div class="card-title"><i class="fas fa-receipt"></i>Cobro y Boleta</div></div>
+              <div class="card-body">
+                <div class="fgrid">
+                  <div class="fg">
+                    <label>Precio consulta (S/)</label>
+                    <input type="number" id="c-precio" step="0.50" placeholder="0.00" value="0">
+                  </div>
+                  <div class="fg">
+                    <label>Tipo de pago</label>
+                    <select id="c-pago">
+                      <option value="Efectivo">Efectivo</option>
+                      <option value="Yape/Plin">Yape / Plin</option>
+                      <option value="Transferencia">Transferencia bancaria</option>
+                      <option value="Tarjeta">Tarjeta débito/crédito</option>
+                      <option value="Seguro médico">Seguro médico</option>
+                    </select>
+                  </div>
+                  <div class="fg full">
+                    <label>Observaciones de pago</label>
+                    <input type="text" id="c-pago-obs" placeholder="SIS, ESSALUD, particular, voucher...">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ACCIONES -->
+            <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-bottom:24px">
+              <button class="btn btn-outline" onclick="cancelarAtencion()">
+                <i class="fas fa-times"></i> Cancelar
+              </button>
+              <button class="btn btn-success" onclick="finalizarConsulta(false,false)">
+                <i class="fas fa-save"></i> Guardar consulta
+              </button>
+              <button class="btn btn-purple" onclick="finalizarConsultaConReceta()">
+                <i class="fas fa-file-prescription"></i> Guardar + Receta PDF
+              </button>
+              <button class="btn btn-teal" onclick="finalizarConsulta(false,true)">
+                <i class="fas fa-receipt"></i> Guardar + Boleta
+              </button>
+              <button class="btn btn-primary" onclick="finalizarConsulta(true,true)">
+                <i class="fas fa-file-pdf"></i> Guardar + PDF completo
+              </button>
+            </div>
+
+          </div><!-- /consulta-panel -->
+        </div><!-- /atender-panel -->
+      </div><!-- /page-atender -->
+
+      <!-- ════ PACIENTES ════ -->
+      <div class="page" id="page-pacientes">
+        <div class="ph">
+          <div><h2>Pacientes</h2><p id="pac-count-lbl">Registro y gestión</p></div>
+          <button class="btn btn-primary" onclick="abrirModalPac()">
+            <i class="fas fa-plus"></i> Nuevo paciente
+          </button>
+        </div>
+        <div class="card">
+          <div class="card-hd">
+            <div class="card-title"><i class="fas fa-list"></i>Listado de pacientes</div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <select id="filter-sex" onchange="renderPacientes()"
+                      style="font-size:12px;padding:6px 10px;border-radius:8px;border:1.5px solid var(--slate-200)">
+                <option value="">Todos</option>
+                <option value="M">Masculino</option>
+                <option value="F">Femenino</option>
+              </select>
+              <select id="pac-per-page" onchange="pacPage=0;renderPacientes()"
+                      style="font-size:12px;padding:6px 10px;border-radius:8px;border:1.5px solid var(--slate-200)">
+                <option value="25">25 por página</option>
+                <option value="50">50 por página</option>
+                <option value="100">100 por página</option>
+              </select>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="s-bar">
+              <i class="fas fa-search"></i>
+              <input type="text" placeholder="Buscar por nombre, DNI o diagnóstico..."
+                     id="pac-search" oninput="pacPage=0;renderPacientes()">
+            </div>
+            <div id="pac-pag-info" class="pag-info"></div>
+            <div id="pac-list" class="pac-list-wrap"></div>
+            <div id="pac-pagination" style="display:flex;justify-content:center;gap:5px;margin-top:14px;flex-wrap:wrap"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════ CITAS ════ -->
+      <div class="page" id="page-citas">
+        <div class="ph">
+          <div><h2>Agenda y Citas</h2><p>Citas presenciales y virtuales</p></div>
+          <button class="btn btn-primary" onclick="openModal('modal-cita')">
+            <i class="fas fa-plus"></i> Nueva cita
+          </button>
+        </div>
+        <div class="card">
+          <div class="card-hd"><div class="card-title"><i class="fas fa-calendar-alt"></i>Citas programadas</div></div>
+          <div class="card-body" id="citas-list"></div>
+        </div>
+      </div>
+
+      <!-- ════ HISTORIAL ════ -->
+      <div class="page" id="page-historial">
+        <div class="ph">
+          <div><h2>Historiales Clínicos</h2><p>Registro completo de todas las consultas</p></div>
+          <div class="ph-actions">
+            <select id="hist-filter-pac" onchange="renderHistorialGlobal()"
+                    style="font-size:12px;padding:7px 11px;border-radius:8px;border:1.5px solid var(--slate-200);background:var(--white)">
+              <option value="">Todos los pacientes</option>
+            </select>
+            <select id="hist-filter-mes" onchange="renderHistorialGlobal()"
+                    style="font-size:12px;padding:7px 11px;border-radius:8px;border:1.5px solid var(--slate-200);background:var(--white)">
+              <option value="">Todos los meses</option>
+            </select>
+          </div>
+        </div>
+        <div id="historial-global-content"></div>
+      </div>
+
+      <!-- ════ RECETAS ════ -->
+      <div class="page" id="page-recetas">
+        <div class="ph"><div><h2>Recetas Médicas</h2><p>Historial de prescripciones</p></div></div>
+        <div class="card">
+          <div class="card-hd"><div class="card-title"><i class="fas fa-filter"></i>Filtrar por período</div></div>
+          <div class="card-body">
+            <div class="fin-range-btns" style="margin-bottom:14px">
+              <button class="range-btn active" onclick="filtrarRecetas('dia',this)">Hoy</button>
+              <button class="range-btn" onclick="filtrarRecetas('semana',this)">Esta semana</button>
+              <button class="range-btn" onclick="filtrarRecetas('mes',this)">Este mes</button>
+              <button class="range-btn" onclick="filtrarRecetas('anual',this)">Este año</button>
+            </div>
+            <div id="recetas-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════ BOLETAS ════ -->
+      <div class="page" id="page-boletas">
+        <div class="ph"><div><h2>Boletas de Venta</h2><p>Registro de boletas emitidas</p></div></div>
+        <div class="card">
+          <div class="card-hd">
+            <div class="card-title"><i class="fas fa-receipt"></i>Boletas emitidas</div>
+            <div class="fin-range-btns">
+              <button class="range-btn active" onclick="filtrarBoletas('dia',this)">Hoy</button>
+              <button class="range-btn" onclick="filtrarBoletas('semana',this)">Semana</button>
+              <button class="range-btn" onclick="filtrarBoletas('mes',this)">Mes</button>
+              <button class="range-btn" onclick="filtrarBoletas('anual',this)">Año</button>
+            </div>
+          </div>
+          <div class="card-body" id="boletas-list"></div>
+        </div>
+      </div>
+
+      <!-- ════ FINANZAS ════ -->
+      <div class="page" id="page-finanzas">
+        <div class="ph">
+          <div><h2>Caja y Finanzas</h2><p>Control de ingresos del consultorio</p></div>
+          <div class="ph-actions">
+            <button class="btn btn-outline btn-sm" onclick="exportarFinanzasPDF()">
+              <i class="fas fa-file-pdf"></i> Exportar PDF
+            </button>
+            <button class="btn btn-danger btn-sm" onclick="limpiarFinanzas()">
+              <i class="fas fa-broom"></i> Limpiar todo
+            </button>
+          </div>
+        </div>
+        <div class="stats-grid">
+          <div class="stat"><div class="stat-ico green"><i class="fas fa-coins"></i></div><div class="stat-info"><div class="num" id="fin-dia">S/ 0</div><div class="lbl">Ingresos hoy</div></div></div>
+          <div class="stat"><div class="stat-ico blue"><i class="fas fa-calendar-week"></i></div><div class="stat-info"><div class="num" id="fin-sem">S/ 0</div><div class="lbl">Esta semana</div></div></div>
+          <div class="stat"><div class="stat-ico amber"><i class="fas fa-calendar-alt"></i></div><div class="stat-info"><div class="num" id="fin-mes">S/ 0</div><div class="lbl">Este mes</div></div></div>
+          <div class="stat"><div class="stat-ico purple"><i class="fas fa-chart-line"></i></div><div class="stat-info"><div class="num" id="fin-anio">S/ 0</div><div class="lbl">Este año</div></div></div>
+        </div>
+        <div class="card">
+          <div class="card-hd">
+            <div class="card-title"><i class="fas fa-list-ul"></i>Registro de cobros</div>
+            <div class="fin-range-btns">
+              <button class="range-btn active" onclick="filtrarFinanzas('dia',this)">Hoy</button>
+              <button class="range-btn" onclick="filtrarFinanzas('semana',this)">Semana</button>
+              <button class="range-btn" onclick="filtrarFinanzas('mes',this)">Mes</button>
+              <button class="range-btn" onclick="filtrarFinanzas('anual',this)">Año</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="tw"><table>
+              <thead>
+                <tr>
+                  <th>Fecha y Hora</th><th>Paciente</th><th>Tipo pago</th>
+                  <th>Boleta</th><th>Monto</th><th></th>
+                </tr>
+              </thead>
+              <tbody id="fin-tabla"></tbody>
+            </table></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════ REPORTES ════ -->
+      <div class="page" id="page-reportes">
+        <div class="ph">
+          <div><h2>Reportes</h2><p>Estadísticas y análisis</p></div>
+          <button class="btn btn-outline btn-sm" onclick="exportarReportePDF()">
+            <i class="fas fa-file-pdf"></i> Exportar PDF
+          </button>
+        </div>
+        <div class="stats-grid">
+          <div class="stat"><div class="stat-ico blue"><i class="fas fa-users"></i></div><div class="stat-info"><div class="num" id="rp-pac">0</div><div class="lbl">Total pacientes</div></div></div>
+          <div class="stat"><div class="stat-ico green"><i class="fas fa-notes-medical"></i></div><div class="stat-info"><div class="num" id="rp-hist">0</div><div class="lbl">Consultas totales</div></div></div>
+          <div class="stat"><div class="stat-ico amber"><i class="fas fa-prescription-bottle-alt"></i></div><div class="stat-info"><div class="num" id="rp-rec">0</div><div class="lbl">Recetas emitidas</div></div></div>
+          <div class="stat"><div class="stat-ico purple"><i class="fas fa-coins"></i></div><div class="stat-info"><div class="num" id="rp-ing">S/ 0</div><div class="lbl">Ingresos totales</div></div></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
+          <div class="card">
+            <div class="card-hd"><div class="card-title"><i class="fas fa-chart-bar"></i>Diagnósticos frecuentes</div></div>
+            <div class="card-body"><div class="bar-chart" id="rp-diags"></div></div>
+          </div>
+          <div class="card">
+            <div class="card-hd"><div class="card-title"><i class="fas fa-venus-mars"></i>Distribución por sexo</div></div>
+            <div class="card-body" id="rp-sexo"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-hd"><div class="card-title"><i class="fas fa-clock"></i>Última visita por paciente</div></div>
+          <div class="card-body">
+            <div class="tw"><table>
+              <thead><tr><th>Paciente</th><th>DNI</th><th>Última consulta</th><th>Diagnóstico</th><th>Acciones</th></tr></thead>
+              <tbody id="rp-ultimas"></tbody>
+            </table></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════ PAPELERA ════ -->
+      <div class="page" id="page-papelera">
+        <div class="ph">
+          <div><h2>Papelera</h2><p>Pacientes eliminados</p></div>
+          <button class="btn btn-danger btn-sm" onclick="vaciarPapelera()">
+            <i class="fas fa-trash"></i> Vaciar papelera
+          </button>
+        </div>
+        <div class="card"><div class="card-body" id="trash-list"></div></div>
+      </div>
+
+      <!-- ════ CONFIGURACIÓN ════ -->
+      <div class="page" id="page-configuracion">
+        <div class="ph"><div><h2>Configuración</h2><p>Perfil, base de datos y sistema</p></div></div>
+
+        <!-- CLOUD -->
+        <div class="cloud-config-box" id="cloud-cfg-box">
+          <h3><i class="fas fa-cloud-upload-alt"></i> Base de datos en la nube (JSONBin.io)</h3>
+          <p>Conecta tu sistema a la nube para acceder desde cualquier dispositivo. JSONBin.io es gratuito y no requiere instalación.</p>
+          <div class="cloud-steps">
+            <ol>
+              <li>Ve a <a href="https://jsonbin.io" target="_blank">jsonbin.io</a> y crea una cuenta gratuita</li>
+              <li>Copia tu <strong>Master Key</strong> (API Key)</li>
+              <li>Crea un BIN nuevo y copia su <strong>BIN ID</strong></li>
+              <li>Pega ambos valores abajo y haz clic en "Conectar"</li>
+            </ol>
+          </div>
+          <div class="fgrid" style="gap:12px;margin-bottom:12px">
+            <div class="fg"><label>API Key (Master Key)</label><input type="password" id="cfg-jsonbin-key" placeholder="$2b$10$..."></div>
+            <div class="fg"><label>BIN ID</label><input type="text" id="cfg-jsonbin-bin" placeholder="65a1b2c3d4e5f6..."></div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <button class="btn btn-primary btn-sm" onclick="conectarJSONBin()"><i class="fas fa-plug"></i> Conectar</button>
+            <button class="btn btn-outline btn-sm" onclick="desconectarJSONBin()"><i class="fas fa-unlink"></i> Desconectar</button>
+            <button class="btn btn-success btn-sm" onclick="syncNow()"><i class="fas fa-sync-alt"></i> Sincronizar ahora</button>
+            <span id="cloud-status-lbl" style="font-size:11px;color:var(--slate-500)"></span>
+          </div>
+        </div>
+
+        <!-- PERFIL -->
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-hd"><div class="card-title"><i class="fas fa-user-md"></i>Perfil del médico</div></div>
+          <div class="card-body">
+            <div class="fgrid">
+              <div class="fg"><label>Nombre completo</label><input type="text" id="cfg-nombre" placeholder="Dr. Carlos Andrés Mendoza Rojas"></div>
+              <div class="fg"><label>CMP / Colegiatura</label><input type="text" id="cfg-cmp" placeholder="CMP 097966"></div>
+              <div class="fg"><label>RUC</label><input type="text" id="cfg-ruc" placeholder="10467573581" maxlength="11"></div>
+              <div class="fg"><label>Especialidad</label><input type="text" id="cfg-spec" placeholder="Médico General"></div>
+              <div class="fg"><label>Teléfono</label><input type="tel" id="cfg-tel" placeholder="+51 999 999 999"></div>
+              <div class="fg"><label>Correo</label><input type="email" id="cfg-email" placeholder="doctor@consultorio.com"></div>
+              <div class="fg full"><label>Dirección del consultorio</label><input type="text" id="cfg-dir" placeholder="Av. Principal 123, Lima"></div>
+              <div class="fg full"><label>Firma / Sello (para PDF)</label><textarea id="cfg-firma" placeholder="Dr. Carlos Andrés Mendoza Rojas — CMP 097966 — Médico General"></textarea></div>
+            </div>
+            <button class="btn btn-primary" style="margin-top:14px" onclick="guardarConfig()">
+              <i class="fas fa-save"></i> Guardar cambios
+            </button>
+          </div>
+        </div>
+
+        <!-- DATOS -->
+        <div class="card">
+          <div class="card-hd"><div class="card-title"><i class="fas fa-database"></i>Gestión de datos</div></div>
+          <div class="card-body">
+            <div class="setting-row">
+              <div class="setting-info">
+                <h4><i class="fas fa-file-excel" style="color:var(--green)"></i> Exportar pacientes a Excel</h4>
+                <p>Descarga todos los pacientes en formato .xlsx</p>
+              </div>
+              <button class="btn btn-success btn-sm" onclick="exportarPacientesExcel()"><i class="fas fa-download"></i> Exportar Excel</button>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info">
+                <h4><i class="fas fa-file-import" style="color:var(--indigo)"></i> Importar pacientes desde Excel</h4>
+                <p>Carga un .xlsx con: nombres, apellidos, dni, edad, sexo, telefono, correo, direccion, emergencia</p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <input type="file" id="excel-import-input" accept=".xlsx,.xls" style="display:none" onchange="importarPacientesExcel(this)">
+                <button class="btn btn-indigo btn-sm" onclick="document.getElementById('excel-import-input').click()"><i class="fas fa-upload"></i> Importar</button>
+                <button class="btn btn-outline btn-sm" onclick="descargarPlantillaExcel()"><i class="fas fa-table"></i> Plantilla</button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><h4>Exportar backup completo (JSON)</h4><p>Todos los datos del sistema</p></div>
+              <button class="btn btn-outline btn-sm" onclick="exportarDatos()"><i class="fas fa-download"></i> Exportar JSON</button>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><h4>Importar backup JSON</h4><p>Restaura un backup previo</p></div>
+              <div style="display:flex;gap:8px">
+                <input type="file" id="json-import-input" accept=".json" style="display:none" onchange="importarBackupJSON(this)">
+                <button class="btn btn-outline btn-sm" onclick="document.getElementById('json-import-input').click()"><i class="fas fa-upload"></i> Importar</button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><h4>Limpiar caja / finanzas</h4><p>Elimina todos los registros de cobros</p></div>
+              <button class="btn btn-amber btn-sm" onclick="limpiarFinanzas()"><i class="fas fa-broom"></i> Limpiar</button>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info" style="color:var(--red)">
+                <h4>⚠️ Reinicio completo del sistema</h4>
+                <p>Elimina TODOS los datos. Acción irreversible.</p>
+              </div>
+              <button class="btn btn-danger btn-sm" onclick="reinicioCompleto()"><i class="fas fa-exclamation-triangle"></i> Reinicio total</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════ DETALLE PACIENTE ════ -->
+      <div class="page" id="page-detalle">
+        <div class="ph">
+          <div>
+            <button class="btn btn-outline btn-sm" onclick="gotoPage('pacientes')" style="margin-bottom:10px">
+              <i class="fas fa-arrow-left"></i> Volver
+            </button>
+            <h2 id="det-titulo">Paciente</h2>
+          </div>
+          <div class="ph-actions">
+            <button class="btn btn-outline btn-sm" onclick="generarPDFPaciente()">
+              <i class="fas fa-file-pdf"></i> PDF historial
+            </button>
+            <button class="btn btn-primary btn-sm" onclick="atenderDesdeDetalle()">
+              <i class="fas fa-stethoscope"></i> Atender ahora
+            </button>
+          </div>
+        </div>
+        <div class="card" style="margin-bottom:18px;overflow:hidden">
+          <div class="det-hd">
+            <div class="det-av" id="det-avatar">?</div>
+            <div class="det-name"><h2 id="det-nombre">—</h2><p id="det-sub">—</p></div>
+            <div style="margin-left:auto">
+              <button class="btn btn-sm" style="background:rgba(255,255,255,.15);color:#fff;border:1.5px solid rgba(255,255,255,.3)"
+                      onclick="editarPacienteActual()">
+                <i class="fas fa-edit"></i> Editar
+              </button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="sec-title"><i class="fas fa-id-card"></i>Datos personales</div>
+            <div class="info-grid" id="det-info"></div>
+          </div>
+        </div>
+        <div class="tabs">
+          <div class="tab active" onclick="switchTab(this,'tab-hist')"><i class="fas fa-file-medical" style="margin-right:5px"></i>Historial</div>
+          <div class="tab" onclick="switchTab(this,'tab-rec')"><i class="fas fa-prescription-bottle-alt" style="margin-right:5px"></i>Recetas</div>
+          <div class="tab" onclick="switchTab(this,'tab-bol')"><i class="fas fa-receipt" style="margin-right:5px"></i>Boletas</div>
+          <div class="tab" onclick="switchTab(this,'tab-cit')"><i class="fas fa-calendar" style="margin-right:5px"></i>Citas</div>
+        </div>
+        <div class="tab-panel active" id="tab-hist">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+            <span style="font-size:12px;color:var(--slate-500);font-weight:600" id="hist-count">0 consultas</span>
+          </div>
+          <div id="historial-items"></div>
+        </div>
+        <div class="tab-panel" id="tab-rec">
+          <div style="margin-bottom:12px"><span style="font-size:12px;color:var(--slate-500);font-weight:600">Recetas del paciente</span></div>
+          <div id="recetas-items"></div>
+        </div>
+        <div class="tab-panel" id="tab-bol">
+          <div style="margin-bottom:12px"><span style="font-size:12px;color:var(--slate-500);font-weight:600">Boletas emitidas al paciente</span></div>
+          <div id="boletas-pac-items"></div>
+        </div>
+        <div class="tab-panel" id="tab-cit">
+          <div style="display:flex;justify-content:space-between;margin-bottom:12px">
+            <span style="font-size:12px;color:var(--slate-500);font-weight:600">Citas y seguimiento</span>
+            <button class="btn btn-primary btn-sm" onclick="openModal('modal-cita')"><i class="fas fa-plus"></i> Agendar</button>
+          </div>
+          <div id="citas-det-items"></div>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<!-- ═══════════════════════════════════════════════
+     MODALS
+═══════════════════════════════════════════════ -->
+
+<!-- MODAL PACIENTE -->
+<div class="modal-overlay" id="modal-paciente">
+  <div class="modal">
+    <div class="modal-hd">
+      <h2 id="mpac-title">Nuevo paciente</h2>
+      <button class="modal-close" onclick="closeModal('modal-paciente')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="mpac-id">
+      <div class="sec-title"><i class="fas fa-user"></i>Datos personales</div>
+      <div class="fgrid">
+        <div class="fg"><label>Nombres *</label><input type="text" id="mpac-nom" placeholder="Juan Carlos"></div>
+        <div class="fg"><label>Apellidos *</label><input type="text" id="mpac-ape" placeholder="Pérez García"></div>
+        <div class="fg"><label>DNI</label><input type="text" id="mpac-dni" placeholder="12345678" maxlength="8"></div>
+        <div class="fg"><label>Edad (años)</label><input type="number" id="mpac-edad" placeholder="35" min="0" max="120"></div>
+        <div class="fg"><label>Sexo</label>
+          <select id="mpac-sex">
+            <option value="">-</option>
+            <option value="M">Masculino</option>
+            <option value="F">Femenino</option>
+          </select>
+        </div>
+        <div class="fg"><label>Teléfono</label><input type="tel" id="mpac-tel" placeholder="999 999 999"></div>
+        <div class="fg full"><label>Dirección</label><input type="text" id="mpac-dir" placeholder="Av. Principal 123"></div>
+        <div class="fg full"><label>Correo electrónico</label><input type="email" id="mpac-email" placeholder="paciente@email.com"></div>
+        <div class="fg full"><label>Contacto de emergencia</label><input type="text" id="mpac-emer" placeholder="Nombre — Teléfono — Parentesco"></div>
+        <div class="fg full"><label>Antecedentes / Notas iniciales</label>
+          <textarea id="mpac-ant" placeholder="Alergias, enfermedades crónicas, cirugías previas..." style="min-height:70px"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn btn-outline" onclick="closeModal('modal-paciente')">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarPaciente()"><i class="fas fa-save"></i> Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CITA -->
+<div class="modal-overlay" id="modal-cita">
+  <div class="modal">
+    <div class="modal-hd">
+      <h2>Programar cita</h2>
+      <button class="modal-close" onclick="closeModal('modal-cita')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="fgrid">
+        <div class="fg full"><label>Paciente *</label><select id="mcit-pac"><option value="">Seleccionar...</option></select></div>
+        <div class="fg"><label>Fecha *</label><input type="date" id="mcit-fecha"></div>
+        <div class="fg"><label>Hora</label><input type="text" id="mcit-hora" placeholder="09:00 AM"></div>
+        <div class="fg full"><label>Tipo de consulta</label>
+          <select id="mcit-tipo">
+            <option value="presencial">Presencial</option>
+            <option value="virtual">Virtual (Google Meet)</option>
+          </select>
+        </div>
+        <div class="fg full"><label>Motivo</label><input type="text" id="mcit-motivo" placeholder="Control, seguimiento, evaluación..."></div>
+        <div class="fg full"><label>Notas</label><textarea id="mcit-notas" placeholder="Indicaciones previas..."></textarea></div>
+      </div>
+      <!-- Meet link generado automáticamente si es virtual -->
+      <div id="mcit-meet-preview" style="display:none;margin-top:14px" class="meet-card">
+        <h4><i class="fas fa-video"></i> Enlace automático de Google Meet</h4>
+        <div class="meet-link-box">
+          <i class="fas fa-link" style="color:var(--purple)"></i>
+          <span id="mcit-meet-url" style="font-size:12px;color:var(--purple);font-weight:600;flex:1"></span>
+        </div>
+        <p style="font-size:11px;color:var(--purple);margin-top:6px;opacity:.8">
+          Se generará automáticamente al guardar la cita
+        </p>
+      </div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn btn-outline" onclick="closeModal('modal-cita')">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarCita()"><i class="fas fa-save"></i> Programar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL BOLETA -->
+<div class="modal-overlay" id="modal-boleta">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-hd">
+      <h2><i class="fas fa-receipt" style="color:var(--teal)"></i> Boleta de Venta Electrónica</h2>
+      <button class="modal-close" onclick="closeModal('modal-boleta')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body" id="modal-boleta-content"></div>
+    <div class="modal-ft">
+      <button class="btn btn-outline" onclick="closeModal('modal-boleta')">Cerrar</button>
+      <button class="btn btn-teal" onclick="imprimirBoletaActual()"><i class="fas fa-print"></i> Imprimir / PDF</button>
+    </div>
+  </div>
+</div>
+
+<!-- SCRIPTS -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="sistema.js"></script>
+
+</body>
+</html>
